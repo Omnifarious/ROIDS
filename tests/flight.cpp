@@ -68,7 +68,7 @@ void fly(world &w, vec goal, int seconds) {
         auto vx = ::std::clamp(error.x * 1.3, -190., 190.);
         auto vy = ::std::clamp(error.y * 1.4, -85., 90.);
         auto ax = ::std::clamp((vx - w.vel.x) * 2., -100., 100.);
-        auto up = ::std::clamp(gravity + (w.vel.y - vy) * 3., 25., 155.);
+        auto up = ::std::clamp(w.rules.gravity + (w.vel.y - vy) * 3., 25., 155.);
         double turn = ::std::atan2(ax, up) - w.angle;
         controls c;
         if (::std::abs(turn) > turn_rate * dt / 2)
@@ -96,12 +96,16 @@ void jail_approach() {
     tick(w, 239);
     check(w.freed && w.angle == 0 && !w.landed);
     tick(w, 60, {.thrust = 1});
-    tick(w, 240);
+    tick(w, 480);
     check(w.status == phase::flying && w.landed);
 }
 
 void mission() {
-    world w;
+    world w = world::launch();
+    check(w.status == phase::deploying);
+    for (int i = 0; i < 480 && w.status == phase::deploying; ++i)
+        w.step({});
+    check(w.pos.y == 216 && !w.landed);
     fly(w, {home.x, 215}, 4);
     fly(w, {prison.x, 215}, 18);
     tick(w, 180, {.turn = 1});
@@ -114,11 +118,17 @@ void mission() {
     fly(w, {prison.x, 215}, 4);
     fly(w, {home.x, 215}, 18);
     fly(w, {home.x, home.y}, 5);
-    check(w.status == phase::rescued);
+    check(w.status == phase::collecting);
+    tick(w, 1200);
+    check(w.status == phase::rescued && w.pos.y < 0);
 }
 
 } // namespace
 int main() {
+    world low = world::launch(), high = world::launch({40});
+    tick(low, 600);
+    tick(high, 600);
+    check(low.rules.gravity == 30 && low.pos.y < high.pos.y);
     steering();
     combat();
     check(landing(30, 55, .39) == phase::flying);

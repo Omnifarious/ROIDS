@@ -87,15 +87,66 @@ void world::contact() {
             angle = 0;
             vel = {};
             pos.y = p.y - radius;
-            if (p.x == home.x && aboard)
-                status = phase::rescued;
+            if (p.x == home.x && aboard) {
+                status = phase::collecting;
+                carrier_y = -32;
+                arm = 0;
+                throttle = 0;
+                shield = false;
+                shots.clear();
+            }
             return;
         }
     }
     status = phase::crashed;
 }
 
+namespace {
+constexpr double parked = -32, nose = 16, short_arm = 28, long_arm = 90;
+}
+world world::launch(flight_rules settings) {
+    world w;
+    w.rules = settings;
+    w.status = phase::deploying;
+    w.landed = false;
+    w.arm = short_arm;
+    w.pos.y = w.carrier_y + w.arm + nose;
+    return w;
+}
+
 void world::step(controls input) {
+    if (status == phase::deploying) {
+        if (carrier_y < 110)
+            carrier_y = ::std::min(110., carrier_y + 180 * dt);
+        else
+            arm = ::std::min(long_arm, arm + 100 * dt);
+        pos.y = carrier_y + arm + nose;
+        if (arm == long_arm)
+            status = phase::flying;
+        return;
+    }
+    if (status == phase::collecting) {
+        if (landed) {
+            double hover = pos.y - nose - long_arm;
+            if (carrier_y < hover)
+                carrier_y = ::std::min(hover, carrier_y + 320 * dt);
+            else
+                arm = ::std::min(long_arm, arm + 160 * dt);
+            if (arm == long_arm)
+                landed = false;
+        } else {
+            arm = ::std::max(short_arm, arm - 120 * dt);
+            carrier_y -= 220 * dt;
+            pos.y = carrier_y + arm + nose;
+            if (pos.y < 0)
+                status = phase::rescued;
+        }
+        return;
+    }
+    if (status == phase::flying) {
+        arm = ::std::max(0., arm - 210 * dt);
+        carrier_y = ::std::max(parked, carrier_y - 200 * dt);
+    }
     if (status != phase::flying)
         return;
     shield = input.shield && fuel > 0;
@@ -113,8 +164,8 @@ void world::step(controls input) {
     fuel = ::std::max(0., fuel - dt * (2 * throttle + (shield ? 4 : 0)));
     if (landed && ::std::abs(pos.x - home.x) <= half_pad)
         fuel = ::std::min(100., fuel + dt * 24);
-    if (!landed || throttle * 205 * ::std::cos(angle) > gravity) {
-        vel = vel + (forward(angle) * (205 * throttle) + vec{0, gravity}) * dt;
+    if (!landed || throttle * 205 * ::std::cos(angle) > rules.gravity) {
+        vel = vel + (forward(angle) * (205 * throttle) + vec{0, rules.gravity}) * dt;
         pos = pos + vel * dt;
         contact();
     }

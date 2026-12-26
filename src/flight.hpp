@@ -14,7 +14,10 @@ struct vec {
 };
 inline vec forward(double a) { return {::std::sin(a), -::std::cos(a)}; }
 inline constexpr double dt = 1. / 240, tau = 2 * ::std::numbers::pi, turn_rate = tau / 1.5;
-inline constexpr double gravity = 40;
+struct flight_rules {
+    double gravity;
+};
+inline constexpr flight_rules novoids{30};
 inline constexpr double radius = 13, width = 2400;
 // Positive turn is clockwise. Turn spans [-1,1], thrust [0,1]. Upright is a pulse.
 struct controls {
@@ -44,8 +47,12 @@ inline constexpr ::std::array terrain{
     vec{1400, 465}, vec{1510, 490}, vec{1610, 388}, vec{1680, 388}, vec{1800, 570},
     vec{1864, 520}, vec{2056, 520}, vec{2240, 580}, vec{width, 340}};
 double floor_at(double x);
-enum class phase { flying, crashed, rescued };
+enum class phase { deploying, flying, crashed, collecting, rescued };
 struct world {
+    flight_rules rules = novoids;
+    static world launch(flight_rules rules = novoids);
+    // The arm tip attaches at the nose. Both lengths use world units.
+    double carrier_y = -32, arm = 0;
     vec pos{home.x, home.y - radius}, vel{};
     double angle{}, fuel = 100, cooldown{}, loading{}, throttle{};
     bool landed = true, leveling{}, shield{}, freed{}, aboard{};

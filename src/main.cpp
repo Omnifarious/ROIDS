@@ -5,7 +5,7 @@ namespace {
 using namespace roids;
 void run(SDL_Renderer *renderer) {
     keyboard keys;
-    world game;
+    world game = world::launch();
     vec last = game.pos;
     double heading = game.angle, accumulator = 0, time = 0;
     auto before = SDL_GetTicksNS();
@@ -44,7 +44,7 @@ void run(SDL_Renderer *renderer) {
                 if (key == SDL_SCANCODE_ESCAPE)
                     return;
                 if (key == SDL_SCANCODE_R) {
-                    game = world{};
+                    game = world::launch(game.rules);
                     last = game.pos;
                     heading = game.angle;
                     keys = {};

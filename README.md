@@ -29,9 +29,12 @@ For simulation tests alone, configure with `-DROIDS_CLIENT=OFF` to omit SDL.
 | R | Restart |
 | Esc | Quit |
 
-Fly right from the teal refueling pad. Shoot the gold jail, then land on
-its pad and wait for boarding. Return to the teal pad. The strip at the
+The saucer lowers your ship above the teal refueling pad. Fly right after release. Shoot the gold jail, then land on
+its pad and wait for boarding. Land on the teal pad for saucer pickup. The strip at the
 bottom tracks the ship, both pads and surviving turrets.
+
+The provisional Novoids preset uses 30 units/s² of gravity. Pass a different
+`flight_rules` value to `world::launch` to tune another level.
 
 The red ceiling and side boundaries are lethal. Land within 25.7 degrees of
 upright with horizontal speed at most 38 and descent speed at most 64.
