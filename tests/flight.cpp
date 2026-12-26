@@ -66,9 +66,9 @@ void fly(world &w, vec goal, int seconds) {
     for (int i = 0; i < seconds * 240; ++i) {
         auto error = goal - w.pos;
         auto vx = ::std::clamp(error.x * 1.3, -190., 190.);
-        auto vy = ::std::clamp(error.y * 1.4, -130., 115.);
+        auto vy = ::std::clamp(error.y * 1.4, -85., 90.);
         auto ax = ::std::clamp((vx - w.vel.x) * 2., -100., 100.);
-        auto up = ::std::clamp(80 + (w.vel.y - vy) * 3., 25., 155.);
+        auto up = ::std::clamp(gravity + (w.vel.y - vy) * 3., 25., 155.);
         double turn = ::std::atan2(ax, up) - w.angle;
         controls c;
         if (::std::abs(turn) > turn_rate * dt / 2)
@@ -80,6 +80,24 @@ void fly(world &w, vec goal, int seconds) {
         w.step(c);
         check(w.status != phase::crashed);
     }
+}
+
+// Hover 100 units above touchdown. Allow time to react after leveling,
+// then use a single quarter-second braking pulse and coast onto the pad.
+void jail_approach() {
+    world w;
+    w.landed = false;
+    w.pos = {prison.x, prison.y - radius - 100};
+    for (auto &gun : w.guns)
+        gun.alive = false;
+    tick(w, 180, {.turn = 1});
+    w.step({.fire = true});
+    w.step({.upright = true});
+    tick(w, 239);
+    check(w.freed && w.angle == 0 && !w.landed);
+    tick(w, 60, {.thrust = 1});
+    tick(w, 240);
+    check(w.status == phase::flying && w.landed);
 }
 
 void mission() {
@@ -107,5 +125,6 @@ int main() {
     check(landing(41, 20, 0) == phase::crashed);
     check(landing(0, 65, 0) == phase::crashed);
     check(landing(0, 20, .5) == phase::crashed);
+    jail_approach();
     mission();
 }

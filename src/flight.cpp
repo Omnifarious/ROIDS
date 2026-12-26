@@ -113,8 +113,8 @@ void world::step(controls input) {
     fuel = ::std::max(0., fuel - dt * (2 * throttle + (shield ? 4 : 0)));
     if (landed && ::std::abs(pos.x - home.x) <= half_pad)
         fuel = ::std::min(100., fuel + dt * 24);
-    if (!landed || throttle * 205 * ::std::cos(angle) > 80) {
-        vel = vel + (forward(angle) * (205 * throttle) + vec{0, 80}) * dt;
+    if (!landed || throttle * 205 * ::std::cos(angle) > gravity) {
+        vel = vel + (forward(angle) * (205 * throttle) + vec{0, gravity}) * dt;
         pos = pos + vel * dt;
         contact();
     }

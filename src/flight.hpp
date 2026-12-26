@@ -14,6 +14,7 @@ struct vec {
 };
 inline vec forward(double a) { return {::std::sin(a), -::std::cos(a)}; }
 inline constexpr double dt = 1. / 240, tau = 2 * ::std::numbers::pi, turn_rate = tau / 1.5;
+inline constexpr double gravity = 40;
 inline constexpr double radius = 13, width = 2400;
 // Positive turn is clockwise. Turn spans [-1,1], thrust [0,1]. Upright is a pulse.
 struct controls {
