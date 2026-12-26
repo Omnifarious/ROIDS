@@ -43,7 +43,9 @@ void run(SDL_Renderer *renderer) {
                 auto key = event.key.scancode;
                 if (key == SDL_SCANCODE_ESCAPE)
                     return;
-                if (key == SDL_SCANCODE_R) {
+                if (key == SDL_SCANCODE_F5 ||
+                    (key == SDL_SCANCODE_R &&
+                     (game.status == phase::rescued || game.status == phase::crashed))) {
                     game = world::launch(game.rules);
                     last = game.pos;
                     heading = game.angle;

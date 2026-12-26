@@ -19,6 +19,7 @@ controls keyboard::sample() {
     input.thrust = keys[SDL_SCANCODE_UP];
     input.fire |= keys[SDL_SCANCODE_SPACE];
     input.shield = keys[SDL_SCANCODE_S];
+    input.recharge = keys[SDL_SCANCODE_R];
     return input;
 }
 

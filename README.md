@@ -25,12 +25,25 @@ For simulation tests alone, configure with `-DROIDS_CLIENT=OFF` to omit SDL.
 | Up | Thrust |
 | Down | Turn upright at normal speed. Manual rotation cancels it. |
 | Space | Fire along the nose |
-| S | Hold shield against incoming shots. Drains fuel and prevents firing. |
-| R | Restart |
+| S | Hold shield against incoming shots. Drains shield charge and prevents firing. |
+| R | Hold to convert fuel to shield charge with shields down. Retry after a crash or rescue. |
+| F5 | Restart at any time |
 | Esc | Quit |
 
 The saucer lowers your ship above the teal refueling pad. Fly right after release. Shoot the gold jail, then land on
-its pad and wait for boarding. Land on the teal pad for saucer pickup. The strip at the
+its pad and wait for boarding. Fly back through the air above the teal pad, near launch height.
+The saucer tracks you partway across the sky. Any orientation works.
+The saucer only returns when the hold is full (eight passengers) or no
+jails or waiting people remain. Docking restores fuel and shield charge.
+If people or jails remain, the saucer unloads the hold and redeploys you.
+This test range has one jail with one passenger.
+The teal pad still supplies fuel on the ground.
+
+A full shield lasts 10 seconds. Holding R transfers 25 shield units per
+second at a cost of one fuel unit per four shield units. These values
+and the pickup range are provisional.
+
+The strip at the
 bottom tracks the ship, both pads and surviving turrets.
 
 The provisional Novoids preset uses 30 units/s² of gravity. Pass a different

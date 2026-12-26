@@ -22,7 +22,7 @@ inline constexpr double radius = 13, width = 2400;
 // Positive turn is clockwise. Turn spans [-1,1], thrust [0,1]. Upright is a pulse.
 struct controls {
     double turn{}, thrust{};
-    bool fire{}, upright{}, shield{};
+    bool fire{}, upright{}, shield{}, recharge{};
 };
 enum class target_id { west, east };
 struct turret {
@@ -52,10 +52,14 @@ struct world {
     flight_rules rules = novoids;
     static world launch(flight_rules rules = novoids);
     // The arm tip attaches at the nose. Both lengths use world units.
-    double carrier_y = -32, arm = 0;
+    static constexpr unsigned capacity = 8;
+    unsigned passengers{}, waiting{};
+    bool cleared() const { return freed && waiting == 0; }
+    bool pickup_ready() const { return passengers == capacity || cleared(); }
+    double carrier_x = home.x, carrier_y = -32, arm = 0;
     vec pos{home.x, home.y - radius}, vel{};
-    double angle{}, fuel = 100, cooldown{}, loading{}, throttle{};
-    bool landed = true, leveling{}, shield{}, freed{}, aboard{};
+    double angle{}, fuel = 100, charge = 100, cooldown{}, loading{}, throttle{};
+    bool landed = true, leveling{}, shield{}, freed{};
     phase status = phase::flying;
     ::std::array<turret, 2> guns{{{target_id::west, {885, 390}}, {target_id::east, {1645, 373}}}};
     ::std::vector<projectile> shots;
@@ -63,6 +67,7 @@ struct world {
     void step(controls input);
 
   private:
+    void rendezvous();
     void weapons(bool fire);
     void contact();
 };

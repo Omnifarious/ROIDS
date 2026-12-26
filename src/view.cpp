@@ -191,7 +191,7 @@ void draw(SDL_Renderer *renderer, const world &g, vec pos, double angle, double 
         for (int i = -2; i <= 2; ++i)
             v.line({x + i * 8, y - 34}, {x + i * 8, y}, amber, 2);
         v.box(x - 20, y - 37, 40, 4, amber);
-    } else if (!g.aboard) {
+    } else if (g.waiting) {
         x = ::std::lerp(x, pos.x, g.loading);
         v.circle({x, y - 17}, 4, ice);
         v.line({x, y - 12}, {x, y - 6}, teal, 4);
@@ -204,13 +204,15 @@ void draw(SDL_Renderer *renderer, const world &g, vec pos, double angle, double 
         v.line(s.pos - s.vel * .024, s.pos, s.hostile ? red : amber, 3);
         v.circle(s.pos, s.hostile ? 4 : 2, s.hostile ? red : ice);
     }
-    saucer(v, g.status == phase::collecting ? pos.x : home.x, g.carrier_y, g.arm, time);
+    saucer(v, g.carrier_x, g.carrier_y, g.arm, time);
     ship(v, pos, angle, g, time);
     v.offset = 0;
     v.box(0, 0, span, 48, 0x0e1931);
     v.box(0, 47, span, 1, 0x315772);
-    v.box(106, 21, 146, 7, 0x314163);
-    v.box(106, 21, 1.46 * g.fuel, 7, g.fuel < 20 ? red : teal);
+    v.box(138, 10, 146, 7, 0x314163);
+    v.box(138, 10, 1.46 * g.fuel, 7, g.fuel < 20 ? red : teal);
+    v.box(138, 30, 146, 7, 0x314163);
+    v.box(138, 30, 1.46 * g.charge, 7, g.charge < 20 ? red : 0x6fbaff);
     v.box(0, 610, span, 38, ink);
     v.line({419, 628}, {733, 628}, 0x315772);
     auto mark = [&](double at, color c) { v.box(416 + 314 * at / width, 624, 7, 9, c); };
@@ -230,20 +232,24 @@ void draw(SDL_Renderer *renderer, const world &g, vec pos, double angle, double 
         SDL_RenderDebugText(renderer, x / 2, y / 2, str);
     };
     SDL_SetRenderScale(renderer, 2, 2);
-    text(24, 17, "FUEL");
+    text(20, 6, "FUEL");
+    text(20, 26, "SHIELD");
     text(308, 17,
          g.status == phase::deploying    ? "DEPLOYING"
-         : g.status == phase::collecting ? "RETRIEVING SHIP"
+         : g.status == phase::collecting ? "DOCKED / REFILLING"
          : g.status == phase::rescued    ? "MISSION COMPLETE"
-         : g.aboard                      ? "RETURN TO TEAL PAD"
+         : g.pickup_ready()              ? "FLY ABOVE TEAL PAD"
          : g.loading > 0                 ? "BOARDING..."
          : g.freed                       ? "LAND ON GOLD PAD"
                                          : "SHOOT THE GOLD JAIL",
          amber);
+    char hold[16];
+    ::std::snprintf(hold, sizeof hold, "HOLD %u/%u", g.passengers, world::capacity);
+    text(658, 17, hold, teal);
     char speed[64];
     ::std::snprintf(speed, sizeof speed, "VX %+4.0f  VY %+4.0f", g.vel.x, g.vel.y);
     text(849, 17, speed);
-    text(22, 622, "ROIDS / 01", teal);
+    text(22, 622, "S SHIELD   R RECHARGE", teal);
     text(846, 622, "DOWN AUTO-UPRIGHT");
     if (g.status == phase::crashed)
         text(392, 300, "SHIP LOST   R TO RETRY", red);

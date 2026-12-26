@@ -51,6 +51,7 @@ void world::weapons(bool fire) {
                 }
             if (!freed && (s.pos - vec{prison.x, prison.y - 18}).length() < 20) {
                 freed = true;
+                ++waiting;
                 return true;
             }
         }
@@ -87,14 +88,6 @@ void world::contact() {
             angle = 0;
             vel = {};
             pos.y = p.y - radius;
-            if (p.x == home.x && aboard) {
-                status = phase::collecting;
-                carrier_y = -32;
-                arm = 0;
-                throttle = 0;
-                shield = false;
-                shots.clear();
-            }
             return;
         }
     }
@@ -114,6 +107,29 @@ world world::launch(flight_rules settings) {
     return w;
 }
 
+void world::rendezvous() {
+    bool approach = pickup_ready() && ::std::abs(pos.x - home.x) < 300 && pos.y < 320;
+    auto move = [](double current, double target, double speed) {
+        return current + ::std::clamp(target - current, -speed * dt, speed * dt);
+    };
+    double target = home.x + ::std::clamp(pos.x - home.x, -135., 135.);
+    carrier_x = move(carrier_x, approach ? target : home.x, 205);
+    carrier_y =
+        move(carrier_y, approach ? ::std::min(130., pos.y - nose - short_arm) : parked, 310);
+    arm = move(arm, approach ? long_arm : 0, 210);
+    if (!approach || landed || ::std::abs(pos.x - carrier_x) > 22)
+        return;
+    // Capture as the descending arm and the ascending ship meet.
+    if (pos.y > carrier_y + arm + nose || pos.y < carrier_y)
+        return;
+    arm = pos.y - carrier_y - nose;
+    status = phase::collecting;
+    vel = {};
+    throttle = 0;
+    shield = leveling = false;
+    shots.clear();
+}
+
 void world::step(controls input) {
     if (status == phase::deploying) {
         if (carrier_y < 110)
@@ -126,30 +142,36 @@ void world::step(controls input) {
         return;
     }
     if (status == phase::collecting) {
-        if (landed) {
-            double hover = pos.y - nose - long_arm;
-            if (carrier_y < hover)
-                carrier_y = ::std::min(hover, carrier_y + 320 * dt);
-            else
-                arm = ::std::min(long_arm, arm + 160 * dt);
-            if (arm == long_arm)
-                landed = false;
-        } else {
-            arm = ::std::max(short_arm, arm - 120 * dt);
+        angle -= ::std::clamp(angle, -turn_rate * dt, turn_rate * dt);
+        fuel = ::std::min(100., fuel + 120 * dt);
+        charge = ::std::min(100., charge + 120 * dt);
+        pos.x += ::std::clamp(carrier_x - pos.x, -100 * dt, 100 * dt);
+        arm += ::std::clamp(short_arm - arm, -120 * dt, 120 * dt);
+        if (pos.x == carrier_x && arm == short_arm && fuel == 100 && charge == 100 && angle == 0) {
             carrier_y -= 220 * dt;
-            pos.y = carrier_y + arm + nose;
-            if (pos.y < 0)
-                status = phase::rescued;
+            if (carrier_y <= -nose - short_arm - 1) {
+                carrier_y = -nose - short_arm - 1;
+                if (cleared())
+                    status = phase::rescued;
+                else {
+                    status = phase::deploying;
+                    passengers = 0;
+                }
+            }
         }
+        pos.y = carrier_y + arm + nose;
         return;
-    }
-    if (status == phase::flying) {
-        arm = ::std::max(0., arm - 210 * dt);
-        carrier_y = ::std::max(parked, carrier_y - 200 * dt);
     }
     if (status != phase::flying)
         return;
-    shield = input.shield && fuel > 0;
+    shield = input.shield && charge > 0;
+    if (shield)
+        charge = ::std::max(0., charge - 10 * dt);
+    else if (input.recharge && !input.shield) {
+        double transfer = ::std::min({25 * dt, 100 - charge, 4 * fuel});
+        charge += transfer;
+        fuel -= transfer / 4;
+    }
     throttle = fuel > 0 ? ::std::clamp(input.thrust, 0., 1.) : 0;
     if (input.upright)
         leveling = true;
@@ -161,7 +183,8 @@ void world::step(controls input) {
             leveling = false;
     } else
         angle = ::std::remainder(angle + ::std::clamp(input.turn, -1., 1.) * turn_rate * dt, tau);
-    fuel = ::std::max(0., fuel - dt * (2 * throttle + (shield ? 4 : 0)));
+    fuel = ::std::max(0., fuel - dt * 2 * throttle);
+
     if (landed && ::std::abs(pos.x - home.x) <= half_pad)
         fuel = ::std::min(100., fuel + dt * 24);
     if (!landed || throttle * 205 * ::std::cos(angle) > rules.gravity) {
@@ -171,11 +194,18 @@ void world::step(controls input) {
     }
     if (status != phase::flying)
         return;
+    rendezvous();
+    if (status != phase::flying)
+        return;
     weapons(input.fire);
-    if (landed && freed && ::std::abs(pos.x - prison.x) <= half_pad && !aboard) {
+    if (landed && waiting && ::std::abs(pos.x - prison.x) <= half_pad && passengers < capacity) {
         loading = ::std::min(1., loading + dt / 1.25);
-        aboard = loading >= 1;
-    } else if (!aboard)
+        if (loading >= 1) {
+            ++passengers;
+            --waiting;
+            loading = 0;
+        }
+    } else
         loading = 0;
 }
 
